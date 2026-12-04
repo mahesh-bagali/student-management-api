@@ -26,6 +26,8 @@ from async_database import (
     close_async_database,
 )
 
+from redis_client import redis_client
+
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 
@@ -57,9 +59,16 @@ async def lifespan(app: FastAPI):
     print("Application is starting...")
 
     try:
+        redis_client.ping()
+        print("Redis connected successfully!")
+
         yield
+
     finally:
         print("Application is shutting down...")
+
+        redis_client.close()
+
         await close_async_database()
 
 
@@ -173,12 +182,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-# =====================================
-# STATIC FILES
-# =====================================
-
 
 
 # =====================================
