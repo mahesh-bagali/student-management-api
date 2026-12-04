@@ -1,68 +1,76 @@
 # Student Management API
 
-A feature-rich REST API built with **FastAPI, Python, PostgreSQL, and SQLModel** for managing students, courses, and user authentication.
+A production-deployed REST API built with **Python, FastAPI, PostgreSQL, SQLModel, and Redis** for managing students, courses, and user authentication.
 
-## Features
+This project demonstrates backend development skills including REST API design, JWT authentication, role-based authorization, database management, Redis caching, asynchronous operations, automated testing, and Docker deployment.
 
-- Student CRUD operations
-- Course CRUD operations
-- Student-course many-to-many relationships
-- JWT authentication with access and refresh tokens
-- Role-based authorization
-- Student search, filtering, sorting, and pagination
-- Student profile photo uploads using Cloudinary
-- Asynchronous database operations
-- Background tasks
-- Middleware and request logging
-- CORS configuration
-- Rate limiting
-- WebSocket support
-- Database migrations with Alembic
-- Automated testing with Pytest
+## Live Demo
+
+- **Live API:** https://student-management-api-sg.onrender.com
+- **Swagger Documentation:** https://student-management-api-sg.onrender.com/docs
+- **ReDoc:** https://student-management-api-sg.onrender.com/redoc
+
+## Key Features
+
+- **Student Management:** Complete CRUD operations for students and courses.
+- **Course Enrollment:** Many-to-many relationships between students and courses.
+- **Authentication:** JWT access and refresh tokens with Argon2 password hashing.
+- **Authorization:** Role-based access control for regular users and administrators.
+- **Email Protection:** Case-insensitive email handling and database-level unique email constraint.
+- **Search and Pagination:** Student search, filtering, sorting, and pagination.
+- **Redis Caching:** Cache student lists and individual student records with TTL-based expiration.
+- **Cache Invalidation:** Automatically invalidate relevant cached data after create, update, and delete operations.
+- **Cloudinary:** Student profile photo uploads.
+- **Async Database:** Asynchronous database operations.
+- **Background Tasks:** Process tasks outside the main request-response cycle.
+- **Middleware:** Request logging and response-time tracking.
+- **Rate Limiting:** Protect API endpoints from excessive requests.
+- **WebSockets:** Real-time communication support.
+- **Database Migrations:** Schema management using Alembic.
 
 ## Tech Stack
 
-- Python
-- FastAPI
-- SQLModel
-- PostgreSQL
-- Pydantic
-- JWT Authentication
-- Alembic
-- Cloudinary
-- Pytest
-- Uvicorn
-- Docker
-- Docker Compose
-- Git and GitHub
+| Category | Technology |
+|---|---|
+| Language | Python |
+| Framework | FastAPI |
+| ORM | SQLModel |
+| Database | PostgreSQL |
+| Caching | Redis |
+| Authentication | JWT |
+| Password Hashing | Argon2 |
+| Migrations | Alembic |
+| Image Storage | Cloudinary |
+| Testing | Pytest |
+| Containerization | Docker, Docker Compose |
+| Deployment | Render |
+| Version Control | Git, GitHub |
 
 ## Project Structure
 
 ```text
 fastapi/
 ├── alembic/
+│   └── versions/
 ├── dependencies/
 ├── routers/
 ├── services/
 ├── main.py
 ├── database.py
 ├── async_database.py
+├── redis_client.py
 ├── config.py
-├── cloudinary_config.py
-├── exceptions.py
-├── schemas.py
 ├── security.py
+├── schemas.py
+├── exceptions.py
 ├── rate_limiter.py
 ├── Dockerfile
-├── .dockerignore
 ├── compose.yaml
 ├── requirements.txt
-├── alembic.ini
-├── pytest.ini
 └── test_*.py
 ```
 
-## Running Locally
+## Local Setup
 
 ### 1. Clone the repository
 
@@ -71,13 +79,11 @@ git clone https://github.com/mahesh-bagali/student-management-api.git
 cd student-management-api
 ```
 
-### 2. Create a virtual environment
+### 2. Create and activate a virtual environment
 
 ```bash
 python -m venv .venv
 ```
-
-### 3. Activate the environment
 
 Windows PowerShell:
 
@@ -85,97 +91,113 @@ Windows PowerShell:
 .venv\Scripts\Activate.ps1
 ```
 
-### 4. Install dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
+### 4. Configure environment variables
 
-Create a `.env` file in the project root and configure the required database, authentication, and Cloudinary credentials.
+Create a `.env` file in the project root:
 
-Never commit your `.env` file to GitHub.
+```env
+DATABASE_URL=your_postgresql_database_url
+SECRET_KEY=your_secret_key
+REDIS_URL=redis://localhost:6379/0
+
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+```
+
+Replace placeholders with your actual credentials. Never commit `.env` to GitHub.
+
+### 5. Run database migrations
+
+```bash
+python -m alembic upgrade head
+```
 
 ### 6. Start the application
+
+Make sure PostgreSQL and Redis are running.
 
 ```bash
 uvicorn main:app --reload
 ```
 
-## Running with Docker Compose
+Local API: `http://127.0.0.1:8000`
 
-### Prerequisites
+Swagger: `http://127.0.0.1:8000/docs`
 
-- Docker Desktop
-- Docker Compose
+## Docker Setup
 
-Make sure your `.env` file is configured before starting.
-
-### Build and start containers
+Build and start the application:
 
 ```bash
 docker compose up -d --build
 ```
 
-### Check running containers
+Check containers:
 
 ```bash
 docker compose ps
 ```
 
-### View application logs
+View logs:
 
 ```bash
 docker compose logs -f api
 ```
 
-### Stop and remove containers
+Stop the Compose application:
 
 ```bash
 docker compose down
 ```
 
-## API Documentation
+## Redis Caching
 
-FastAPI automatically generates interactive API documentation.
+Redis improves API performance by reducing repeated PostgreSQL queries.
 
-After starting the application, visit:
+**Caching workflow:**
 
-- Swagger UI: [http://localhost:8000/docs](http://localhost:8000/docs)
-- ReDoc: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-- OpenAPI Schema: [http://localhost:8000/openapi.json](http://localhost:8000/openapi.json)
+1. Check Redis before querying PostgreSQL.
+2. Return cached data on a cache HIT.
+3. Query PostgreSQL on a cache MISS.
+4. Store the result in Redis with a 60-second TTL.
+5. Invalidate relevant cache entries after student data changes.
+
+The implementation supports student list caching, individual student caching, query-specific cache keys, and cache invalidation.
 
 ## Testing
 
-Run the automated test suite:
+The project uses Pytest for automated testing.
+
+Run tests:
 
 ```bash
-pytest -v
+python -m pytest -v
 ```
 
-**Current test status: 25 tests passed.**
+**Latest recorded result: 25 tests passed.**
 
-## Deployment
+## Deployment Architecture
 
-The application is deployed using:
+| Service | Purpose |
+|---|---|
+| Render | FastAPI hosting |
+| Neon PostgreSQL | Cloud database |
+| Render Redis | Caching |
+| Cloudinary | Profile photo storage |
 
-- **Render:** FastAPI application hosting
-- **Neon PostgreSQL:** Cloud database
-- **Cloudinary:** Student profile photo storage
+## Repository
 
-## Project Links
-
-- GitHub Repository: [https://github.com/mahesh-bagali/student-management-api](https://github.com/mahesh-bagali/student-management-api)
-- Live API: [https://student-management-api-tabs.onrender.com](https://student-management-api-tabs.onrender.com)
-- Live API Documentation:[https://student-management-api-tabs.onrender.com](https://student-management-api-tabs.onrender.com/docs)
-
-## Project Status
-
-Core development, automated testing, cloud deployment, Docker containerization, and Docker Compose configuration completed.
+**GitHub:** https://github.com/mahesh-bagali/student-management-api
 
 ## Author
 
 **Mahesh Bagali**
 
-GitHub: [https://github.com/mahesh-bagali](https://github.com/mahesh-bagali)
+GitHub: https://github.com/mahesh-bagali
