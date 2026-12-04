@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session, select
+from sqlalchemy import func
 
 from dependencies.auth import (
     get_current_user,
@@ -21,9 +22,7 @@ from security import (
 from rate_limiter import limiter
 
 
-router = APIRouter(
-    tags=["Users"]
-)
+router = APIRouter(tags=["Users"])
 
 
 # Register
@@ -37,11 +36,24 @@ def register(
     user: UserCreate,
     session: Session = Depends(get_session),
 ):
+    # Check whether email already exists (case-insensitive)
+    statement = select(User).where(
+        func.lower(User.email) == user.email.lower()
+    )
+
+    existing_user = session.exec(statement).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered",
+        )
+
     hashed_password = password_hash.hash(user.password)
 
     new_user = User(
         name=user.name,
-        email=user.email,
+        email=user.email.lower(),
         password_hash=hashed_password,
     )
 
@@ -65,7 +77,7 @@ def login(
     session: Session = Depends(get_session),
 ):
     statement = select(User).where(
-        User.email == form_data.username
+        func.lower(User.email) == form_data.username.lower()
     )
 
     db_user = session.exec(statement).first()
